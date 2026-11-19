@@ -73,6 +73,9 @@ describe('materialGroup', () => {
       [BLOCK.WATER_FALL]: 'water',
       // B17 Task 11：附魔台是石頭音色（原版 sound type 也是 stone）
       [BLOCK.ENCHANTING_TABLE]: 'stone',
+      // B18 Task 1：地牢箱木頭聲；生怪磚石頭聲（籠子／鐵框）
+      [BLOCK.DUNGEON_CHEST]: 'wood',
+      [BLOCK.MONSTER_SPAWNER]: 'stone',
     };
     expect(Object.keys(table)).toHaveLength(Object.keys(BLOCK).length); // every id covered
     for (const [id, group] of Object.entries(table)) {

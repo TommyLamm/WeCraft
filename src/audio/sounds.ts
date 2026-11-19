@@ -93,6 +93,9 @@ const GROUP_BY_BLOCK: Record<number, MaterialGroup> = {
   [BLOCK.WATER_FALL]: 'water',
   // B17 Task 11：附魔台是石頭音色（原版 sound type 也是 stone）。
   [BLOCK.ENCHANTING_TABLE]: 'stone',
+  // B18：地牢箱木頭聲；生怪磚石頭聲（籠子／鐵框）；不新增 MaterialGroup。
+  [BLOCK.DUNGEON_CHEST]: 'wood',
+  [BLOCK.MONSTER_SPAWNER]: 'stone',
 };
 
 export function materialGroup(blockId: number): MaterialGroup {
