@@ -13,6 +13,7 @@ import { BLOCK } from './blocks';
 import { CHUNK_SIZE, CHUNK_HEIGHT, chunkIndex } from './chunk';
 import { temperature, moisture } from './terrain-noise';
 import { treeShape, type TreeSpecies } from './trees';
+import { dungeonAt, type Dungeon } from './dungeon';
 
 // 生成器無關的掃描範圍：種子 1337 底下，世界座標 (0,0)–(63,63) 共 4×4 個區塊。
 // 舊測試把「哪一塊是沙地／哪一塊是水」寫死成座標，新生成器的地形本來就不同
@@ -76,6 +77,20 @@ function topTerrainY(c: Uint8Array, lx: number, lz: number): number {
     }
   }
   return -1;
+}
+
+/** B18：螺旋掃描（半徑 <64 區塊），回傳第一個地牢（同 `dungeon.test.ts` 的 helper）。 */
+function findDungeon(seed: number): Dungeon {
+  for (let r = 0; r < 64; r++) {
+    for (let cz = -r; cz <= r; cz++) {
+      for (let cx = -r; cx <= r; cx++) {
+        if (Math.max(Math.abs(cx), Math.abs(cz)) !== r) continue;
+        const d = dungeonAt(seed, cx, cz);
+        if (d) return d;
+      }
+    }
+  }
+  throw new Error('no dungeon found');
 }
 
 describe('generateChunk', () => {
@@ -346,6 +361,20 @@ describe('generateChunk', () => {
     expect(gold).toBeGreaterThan(0);
     expect(diamond).toBeGreaterThan(0);
     expect(gravel).toBeGreaterThan(0);
+  });
+
+  it('B18: a generated dungeon has a spawner, two dungeon chests and solid floors', () => {
+    // 只釘家具與其下地板，不釘每個外殼格：洞穴可能剛好切掉部分外殼（設計允許）。
+    const d = findDungeon(1337);
+    const c = generateChunk(d.cx, d.cz, 1337);
+    const at = (x: number, y: number, z: number) =>
+      c[chunkIndex(x - d.cx * CHUNK_SIZE, y, z - d.cz * CHUNK_SIZE)];
+    expect(at(d.spawner.x, d.spawner.y, d.spawner.z)).toBe(BLOCK.MONSTER_SPAWNER);
+    for (const chest of d.chests) {
+      expect(at(chest.x, chest.y, chest.z)).toBe(BLOCK.DUNGEON_CHEST);
+      expect(at(chest.x, chest.y - 1, chest.z)).toBe(BLOCK.COBBLE);
+    }
+    expect(at(d.spawner.x, d.spawner.y - 1, d.spawner.z)).toBe(BLOCK.COBBLE);
   });
 });
 

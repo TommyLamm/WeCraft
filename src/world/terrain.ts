@@ -5,6 +5,7 @@ import { SEA_LEVEL, surfaceHeight, temperature, moisture } from './terrain-noise
 import { placeOres } from './ores';
 import { plantTrees } from './trees';
 import { plantDecorations } from './decorations';
+import { applyDungeon, placeDungeonFurniture } from './dungeon';
 
 // 高度與海平面改由 terrain-noise 提供（多層噪音：海陸／侵蝕／山脊），
 // 這裡只做轉出，既有 import 路徑（`./world/terrain`）不變。
@@ -175,6 +176,7 @@ export function generateChunk(cx: number, cz: number, seed: number): Uint8Array 
   const baseX = cx * CHUNK_SIZE;
   const baseZ = cz * CHUNK_SIZE;
 
+  // 1) 逐柱填地形（含水面）。洞穴改到地牢之後才切（見第 3 段）→ 這裡只填原樣。
   for (let lz = 0; lz < CHUNK_SIZE; lz++) {
     for (let lx = 0; lx < CHUNK_SIZE; lx++) {
       const wx = baseX + lx;
@@ -196,21 +198,44 @@ export function generateChunk(cx: number, cz: number, seed: number): Uint8Array 
           id = BLOCK.WATER;
         }
 
-        if (y > 3 && y < h - 2 && id !== BLOCK.BEDROCK && id !== BLOCK.WATER) {
-          const cave = caveN.noise3(wx * 0.05, y * 0.07, wz * 0.05);
-          if (cave > 0.62) id = BLOCK.AIR;
-        }
-
         data[chunkIndex(lx, y, lz)] = id;
       }
     }
   }
 
-  // B5 Task 6：礦脈在**洞穴切挖之後**才放。`placeOres` 只取代石頭 →
+  // 2) B18：地牢外殼比洞穴先寫 → 洞穴系統照同一條件切過地牢所在的區域（牆與房
+  //    都可能被挖穿，這是設計允許的）。家具留到礦石之後才放，才不會被挖掉。
+  //    沒有地牢的區塊 `applyDungeon` 回傳 null 且不動資料 → 地形逐位元不變。
+  const dungeon = applyDungeon(data, cx, cz, seed);
+
+  // 3) 既有洞穴切挖：條件與 B3 完全相同，只是改成獨立迴圈（讀目前的地形資料，
+  //    因此地牢的鵝卵石牆／空氣房也會被同一條件檢查）。
+  for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+    for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+      const wx = baseX + lx;
+      const wz = baseZ + lz;
+      const h = surfaceHeight(wx, wz, seed);
+
+      for (let y = 0; y < CHUNK_HEIGHT; y++) {
+        const id = data[chunkIndex(lx, y, lz)];
+        if (y > 3 && y < h - 2 && id !== BLOCK.BEDROCK && id !== BLOCK.WATER) {
+          const cave = caveN.noise3(wx * 0.05, y * 0.07, wz * 0.05);
+          if (cave > 0.62) data[chunkIndex(lx, y, lz)] = BLOCK.AIR;
+        }
+      }
+    }
+  }
+
+  // 4) B5 Task 6：礦脈在**洞穴切挖之後**才放。`placeOres` 只取代石頭 →
   // 洞穴（空氣）裡不會長礦，與舊版「先放礦、再切洞穴」的最終地圖等價，
   // 但不必把放礦塞回上面的單一迴圈（B3 的 generateChunk 結構不動）。
   placeOres(data, cx, cz, seed);
 
+  // 5) B18：地牢家具在洞穴／礦石之後才放 → 生怪磚與箱子不會被挖掉。
+  //    地板也在這裡補上（`placeDungeonFurniture` 先補地板再放家具）。
+  if (dungeon) placeDungeonFurniture(data, dungeon);
+
+  // 6) 樹木與地表裝飾的順序不變（樹先寫、裝飾只寫空氣格）。
   plantTrees(data, cx, cz, seed);
   // B3 Task 6：地表裝飾（花／草叢／仙人掌／冰）。
   // **順序有意義**：樹木先寫（樹幹會占掉地表格），裝飾只寫進空氣格 →
