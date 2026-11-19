@@ -76,6 +76,10 @@ export const BLOCK = {
   // B17 Task 11：附魔台（append-only 49；舊版遇到未知 id 會 fallback 空氣、不崩，
   // 存檔格式不動）。upright 滿格方塊，原版硬度 5、黑曜石級爆炸抗性 1200。
   ENCHANTING_TABLE: 49,
+  // B18：地牢箱（append-only 50；沒有物品形式，開箱後轉普通箱子）
+  DUNGEON_CHEST: 50,
+  // B18：生怪磚（append-only 51；有物品形式，可拆回基地）
+  MONSTER_SPAWNER: 51,
 } as const;
 
 export type BlockId = (typeof BLOCK)[keyof typeof BLOCK];
@@ -120,7 +124,7 @@ export interface BlockDef {
 
 /** Atlas tile indices. **Exported** (B6 Task 5): `textures.ts` 用 `T.TORCH`
  *  畫貼圖，不寫死數字 → 「最高 tile ＋ 1」的規則維持單一真相。
- *  Tiles `T` defines (0..TILE_COUNT-1) — `BED_SIDE` is the highest tile.
+ *  Tiles `T` defines (0..TILE_COUNT-1) — `SPAWNER_SIDE` is the highest tile.
  *  drawAtlas paints exactly these; the texture array fills every layer past
  *  them with the magenta debug color, so adding a tile to T without drawing it
  *  fails loudly instead of silently sampling magenta in-game. */
@@ -161,12 +165,14 @@ export const T = {
   // B17 Task 11：附魔台的 top／side（底面沿用 side）。跨批編號：本批 = 50、51
   // → TILE_COUNT = 52（< ARRAY_LAYERS = 64）。
   ENCHANTING_TOP: 50, ENCHANTING_SIDE: 51,
+  // B18：生怪磚 top／side（tile 52、53 → TILE_COUNT = 54）
+  SPAWNER_TOP: 52, SPAWNER_SIDE: 53,
 } as const;
 
 /** Tiles are `0..TILE_COUNT-1`; `TILE_COUNT` is derived from the LAST tile
- *  (currently `T.ENCHANTING_SIDE`), so appending a tile and pointing
+ *  (currently `T.SPAWNER_SIDE`), so appending a tile and pointing
  *  `TILE_COUNT` at it is the only change needed to grow the atlas. */
-export const TILE_COUNT = T.ENCHANTING_SIDE + 1;
+export const TILE_COUNT = T.SPAWNER_SIDE + 1;
 
 /** B16：流動水 41–48 與水源 id 9 共用同一份定義（差別只有 id；三面都用
  *  水源 tile）。`hardness: Infinity` = 不可破壞；沒有物品形式。 */
@@ -279,6 +285,10 @@ const DEFS: Record<number, BlockDef> = {
   // 爆炸抗性 1200、鎬（level 0 門檻／加速）、滿格不透明方塊。上表面是符文貼圖、
   // 側面／底面共用側面貼圖。
   49: { id: 49, name: 'enchanting_table', hardness: 5, blastResistance: 1200, solid: true, transparent: false, shape: 'cube', top: T.ENCHANTING_TOP, side: T.ENCHANTING_SIDE, bottom: T.ENCHANTING_SIDE, requiredTool: { kind: 'pickaxe', level: 0 }, fastTool: 'pickaxe' },
+  // B18：地牢箱——外觀與普通箱子相同，開箱時轉成 CHEST。
+  50: { id: 50, name: 'dungeon_chest', hardness: 2.5, blastResistance: 2.5, solid: true, transparent: false, shape: 'cube', top: T.CHEST, side: T.CHEST, bottom: T.CHEST, requiredTool: null, fastTool: 'axe' },
+  // B18：生怪磚——原版硬度 5、鎬可挖；本作沒有絲綢之觸，直接掉自身（明示偏離）。
+  51: { id: 51, name: 'monster_spawner', hardness: 5, blastResistance: 5, solid: true, transparent: false, shape: 'cube', top: T.SPAWNER_TOP, side: T.SPAWNER_SIDE, bottom: T.SPAWNER_TOP, requiredTool: { kind: 'pickaxe', level: 0 }, fastTool: 'pickaxe' },
 };
 
 export function getBlockDef(id: number): BlockDef {
@@ -332,6 +342,9 @@ export const PLACEABLE: BlockId[] = [
   // B17 Task 11：附魔台（物品形式隨方塊一起補上 → 創造清單自動出現；
   // HOTBAR_DEFAULT 不加——附魔台是做出來的）
   BLOCK.ENCHANTING_TABLE,
+  // B18：生怪磚（物品形式隨方塊一起補上 → 創造清單自動出現；地牢箱刻意不加
+  // ——它沒有物品形式，開箱後轉普通箱子）
+  BLOCK.MONSTER_SPAWNER,
 ];
 
 export const HOTBAR_DEFAULT: BlockId[] = [

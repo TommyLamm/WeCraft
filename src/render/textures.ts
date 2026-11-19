@@ -493,6 +493,28 @@ export function drawAtlas(): AtlasImage {
     return [clamp255(c[0] + grain), clamp255(c[1] + grain), clamp255(c[2] + grain), 255];
   }); // enchanting table side
 
+  // B18：生怪磚（tile 52／53）——深鐵灰底、外框、直欄籠子與中央微光。
+  const SPAWNER_BASE: RGBA = [44, 46, 52, 255];
+  const SPAWNER_BAR: RGBA = [112, 118, 126, 255];
+  put(T.SPAWNER_SIDE, (x, y, r) => {
+    const frame = y <= 1 || y >= 14;
+    const bar = x === 2 || x === 5 || x === 8 || x === 11 || x === 14;
+    if (bar) return vary(SPAWNER_BAR, r, 12);
+    if (frame) return vary([70, 72, 80, 255], r, 10);
+    const glow = x >= 6 && x <= 9 && y >= 6 && y <= 9 ? 14 : 0;
+    const c = vary(SPAWNER_BASE, r, 12);
+    return [clamp255(c[0] + glow), clamp255(c[1] + glow * 0.7), clamp255(c[2] + glow), 255];
+  });
+  put(T.SPAWNER_TOP, (x, y, r) => {
+    const frame = x <= 1 || x >= 14 || y <= 1 || y >= 14;
+    if (frame) return vary([70, 72, 80, 255], r, 10);
+    const rivet = (x === 3 || x === 12) && (y === 3 || y === 12);
+    if (rivet) return vary(SPAWNER_BAR, r, 10);
+    const glow = x >= 6 && x <= 9 && y >= 6 && y <= 9 ? 18 : 0;
+    const c = vary(SPAWNER_BASE, r, 12);
+    return [clamp255(c[0] + glow), clamp255(c[1] + glow * 0.7), clamp255(c[2] + glow), 255];
+  });
+
   cachedAtlas = { width: ATLAS_SIZE, height: ATLAS_SIZE, data };
   return cachedAtlas;
 }

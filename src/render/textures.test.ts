@@ -480,6 +480,39 @@ describe('textures', () => {
       Array.from(tilePixels(atlas, T.ENCHANTING_SIDE)),
     );
   });
+
+  // ---- B18 Task 1：生怪磚（tile 52／53）----
+  // 深鐵灰底、外框、直欄籠子與中央微光。所有像素 alpha 255（不透明方塊），
+  // 且不得出現管線的洋紅除錯色。
+  it('B18: both spawner tiles are opaque, non-magenta, and the side has 5 bright bars', () => {
+    const atlas = drawAtlas();
+    for (const tile of [T.SPAWNER_TOP, T.SPAWNER_SIDE]) {
+      let opaque = 0;
+      let magenta = 0;
+      for (let y = 0; y < TILE_PX; y++) {
+        for (let x = 0; x < TILE_PX; x++) {
+          const [r, g, b, a] = tilePixel(atlas, tile, x, y);
+          if (a === 255) opaque++;
+          if (r === 255 && g === 0 && b === 255) magenta++;
+        }
+      }
+      expect(opaque, `tile ${tile} opaque`).toBe(TILE_PX * TILE_PX);
+      expect(magenta, `tile ${tile} magenta`).toBe(0);
+    }
+    // 側面五根直欄籠子（x = 2、5、8、11、14）比底色亮：每欄平均亮度
+    // 都高於整張 tile 的平均亮度（+20 才不會被底色的 vary 誤判）。
+    const side = tileStats(atlas, T.SPAWNER_SIDE);
+    let brightColumns = 0;
+    for (let x = 0; x < TILE_PX; x++) {
+      let sum = 0;
+      for (let y = 0; y < TILE_PX; y++) {
+        const [r, g, b] = tilePixel(atlas, T.SPAWNER_SIDE, x, y);
+        sum += (r + g + b) / 3;
+      }
+      if (sum / TILE_PX > side.luma + 20) brightColumns++;
+    }
+    expect(brightColumns).toBeGreaterThanOrEqual(5);
+  });
 });
 
 // ---- Task 15: texture array for greedy-mesh sampling ----

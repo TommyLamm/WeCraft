@@ -41,9 +41,12 @@ const BLOCK_ITEMS: ItemId[] = [
   'tnt',
   // B17 Task 11：附魔台的物品形式（隨 BLOCK.ENCHANTING_TABLE = 49 一起補上）
   'enchanting_table',
+  // B18 Task 1：生怪磚的物品形式（隨 BLOCK.MONSTER_SPAWNER = 51 一起補上）
+  'monster_spawner',
 ];
 /** B13：耕地與小麥四階段是狀態方塊，刻意沒有物品形式。
- *  B16：流動水 41–48 也是世界模擬產生的狀態方塊，沒有物品形式。 */
+ *  B16：流動水 41–48 也是世界模擬產生的狀態方塊，沒有物品形式。
+ *  B18：地牢箱 50 也沒有物品形式（開箱後轉成普通箱子）。 */
 const BLOCK_ONLY_STATES: ReadonlySet<number> = new Set([
   BLOCK.FARMLAND,
   BLOCK.WHEAT_0,
@@ -58,6 +61,7 @@ const BLOCK_ONLY_STATES: ReadonlySet<number> = new Set([
   BLOCK.WATER_FLOW_6,
   BLOCK.WATER_FLOW_7,
   BLOCK.WATER_FALL,
+  BLOCK.DUNGEON_CHEST,
 ]);
 
 /** B5 Task 2：11 把新工具（木／石／鐵鏟 ＋ 金／鑽的鎬斧劍鏟）。 */
@@ -142,9 +146,10 @@ const ALL_ITEMS: ItemId[] = [...new Set<ItemId>([
  *  B13 再補 9 個（4 個農產／材料 ＋ 5 把鋤）→ 106。
  *  B14 再補 7 個（釣魚竿 ＋ 6 種魚）→ **113**。
  *  B16 再補 2 個（空桶／水桶；皆堆疊 1、皆非方塊）→ **115**。
- *  B17 Task 11 再補 1 個（附魔台的方塊物品形式，隨 BLOCK.ENCHANTING_TABLE = 49 落地）→ **116**。
+ *  B17 Task 11 再補 1 個（附魔台的方塊物品形式，隨 BLOCK.ENCHANTING_TABLE = 49 落地）→ 116。
+ *  B18 Task 1 再補 1 個（生怪磚的方塊物品形式，隨 BLOCK.MONSTER_SPAWNER = 51 落地）→ **117**。
  *  下批再加 id → **只改這一個數字**。 */
-const TOTAL_ITEM_COUNT = 116;
+const TOTAL_ITEM_COUNT = 117;
 
 /** B4 Task 1 的 13 個新 id（照 brief 逐字）。 */
 const B4_ITEM_IDS: readonly ItemId[] = [
@@ -358,6 +363,15 @@ describe('items', () => {
     expect(maxStack('enchanting_table')).toBe(64);
     expect(stackName('enchanting_table')).toBe('Enchanting Table');
     expect(HOTBAR_DEFAULT).not.toContain(BLOCK.ENCHANTING_TABLE);
+  });
+
+  // ---- B18 Task 1：生怪磚的物品形式；地牢箱刻意沒有 ----
+
+  it('B18: monster spawner has an item form, dungeon chest does not', () => {
+    expect(itemFromBlock(BLOCK.MONSTER_SPAWNER)).toBe('monster_spawner');
+    expect(blockFromItem('monster_spawner')).toBe(BLOCK.MONSTER_SPAWNER);
+    expect(maxStack('monster_spawner')).toBe(1);
+    expect(itemFromBlock(BLOCK.DUNGEON_CHEST)).toBeNull();
   });
 
   // ---- B9 Task 1：火藥／線／蜘蛛眼（三個暫無用途的生物掉落材料）----
