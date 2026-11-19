@@ -42,9 +42,11 @@
 - Modify: `src/world/blocks.ts`
 - Modify: `src/core/items.ts`
 - Modify: `src/render/textures.ts`
+- Modify: `src/audio/sounds.ts`
 - Test: `src/world/blocks.test.ts`
 - Test: `src/core/items.test.ts`
 - Test: `src/render/textures.test.ts`
+- Test: `src/audio/sounds.test.ts`
 
 **Interfaces:**
 - Consumes: 無。
@@ -112,6 +114,16 @@
     return [clamp255(c[0] + glow), clamp255(c[1] + glow * 0.7), clamp255(c[2] + glow), 255];
   });
 ```
+
+- [ ] **Step 3b: 補 `sounds.ts` 的材質表**
+
+`GROUP_BY_BLOCK` 尾端加（**不新增音色**，只讓新方塊走既有材質）：
+```ts
+  // B18：地牢箱是木頭聲；生怪磚是石頭聲（籠子／鐵框）。
+  [BLOCK.DUNGEON_CHEST]: 'wood',
+  [BLOCK.MONSTER_SPAWNER]: 'stone',
+```
+`sounds.test.ts` 的手動對照表同步加這兩筆（表長度必須等於 `Object.keys(BLOCK).length`）。
 
 - [ ] **Step 4: 更新測試**
 
