@@ -54,8 +54,10 @@ const at = (data: Uint8Array, d: Dungeon, wx: number, wy: number, wz: number): n
 const LOOT_RANGES: Partial<Record<ItemId, readonly [number, number]>> = {
   // 稀有（永遠 1 件）
   diamond: [1, 1],
-  gold_ingot: [1, 1],
-  // 普通（brief 指定的 min..max；iron_ingot 也可能是稀有 1 件 → 1..2）
+  // gold_ingot 兩邊都可能是：稀有永遠 1 件、普通 1–2（設計 §5 把金錠列入普通表）
+  // → 同一箱出現兩疊金錠是合法結果，所以允許區間取聯集 1..2。
+  gold_ingot: [1, 2],
+  // 普通（設計 §5 的 min..max；iron_ingot／gold_ingot 也可能是稀有 1 件 → 1..2）
   coal: [1, 4],
   bread: [1, 2],
   arrow: [2, 6],
@@ -255,6 +257,54 @@ describe('dungeonChestLoot', () => {
     for (const c of d.chests) {
       expect(dungeonChestLoot(1337, c.x, c.y, c.z)).not.toBeNull();
     }
+  });
+
+  it('offers gold_ingot as a COMMON stack (rare gold is always count 1)', () => {
+    // 設計 §5 的 10 種普通物含金錠（1–2）；稀有那一份也可能是金錠但永遠 1 件。
+    // → 「數量 > 1 的金錠」只可能來自普通表，這是最直接的判據。
+    // 掃描真實地牢箱座標（`dungeonAt`＋`dungeonChestLoot`，無 mock）：5 個種子 ×
+    // 半徑 <24 區塊的環狀範圍，找到即提早結束（普通表 10 種 × 每箱 3–5 件，樣本夠大）。
+    const seeds = [1337, 42, 2026, 7, 99991];
+    let scannedChests = 0;
+    let goldStacks = 0;
+    let goldCommon: { count: number; seed: number; coord: { x: number; y: number; z: number } } | null = null;
+    for (const seed of seeds) {
+      outer: for (let r = 0; r < 24; r++) {
+        for (let cz = -r; cz <= r; cz++) {
+          for (let cx = -r; cx <= r; cx++) {
+            if (Math.max(Math.abs(cx), Math.abs(cz)) !== r) continue;
+            const d = dungeonAt(seed, cx, cz);
+            if (!d) continue;
+            for (const c of d.chests) {
+              const slots = dungeonChestLoot(seed, c.x, c.y, c.z);
+              if (!slots) continue;
+              scannedChests++;
+              for (const s of slots) {
+                if (!s || s.item !== 'gold_ingot') continue;
+                goldStacks++;
+                if (s.count > 1) {
+                  goldCommon = { count: s.count, seed, coord: { x: c.x, y: c.y, z: c.z } };
+                  break outer;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(goldCommon).not.toBeNull();
+    // 真的抽到才算數：數量必須是普通表的 2（1 的話與稀有那一份無法區分）。
+    const found = goldCommon as { count: number; seed: number; coord: { x: number; y: number; z: number } };
+    expect(found.count).toBe(2);
+    expect(found.coord.y).toBeGreaterThanOrEqual(8);
+    // 掃描樣本量記錄（避免有人把斷言改成恆真；找到即提早結束，故只取下限）。
+    expect(scannedChests).toBeGreaterThanOrEqual(10);
+    expect(goldStacks).toBeGreaterThanOrEqual(1);
+    // 掃描結果（vitest stdout）：供人確認這斷言真的踩到金錠，不是空轉。
+    console.log(
+      `  gold common stack: seed=${found.seed} coord=${JSON.stringify(found.coord)}` +
+        ` count=${found.count} (scanned ${scannedChests} chests, ${goldStacks} gold stacks)`,
+    );
   });
 
   it('returns null for every coordinate that is not exactly a chest of that dungeon', () => {

@@ -40,7 +40,11 @@ const CENTER_OFFSET_SPAN = 10;
 const RARE_CHANCE_DIAMOND = 0.4;
 const RARE_CHANCE_GOLD = 0.7;
 
-/** 普通戰利品表（Task 3 brief；均勻抽選，數量為 min..max）。 */
+/** 普通戰利品表（設計 §5：煤炭、麵包、箭、骨頭、線、火藥、蘋果、皮革、鐵錠、金錠
+ *  —— 共 10 種；均勻抽選，數量為 min..max）。
+ *
+ *  **金錠同時是可抽的普通物（1–2）**：稀有物那一份也可能是金錠（永遠 1 件），
+ *  所以同一箱裡出現兩疊金錠是合法結果。 */
 const COMMON_LOOT: ReadonlyArray<{ item: ItemId; min: number; max: number }> = [
   { item: 'coal', min: 1, max: 4 },
   { item: 'bread', min: 1, max: 2 },
@@ -51,6 +55,7 @@ const COMMON_LOOT: ReadonlyArray<{ item: ItemId; min: number; max: number }> = [
   { item: 'apple', min: 1, max: 2 },
   { item: 'leather', min: 1, max: 3 },
   { item: 'iron_ingot', min: 1, max: 2 },
+  { item: 'gold_ingot', min: 1, max: 2 },
 ];
 
 /** 箱子格數（主背包 3×9；`dungeonChestLoot` 回傳固定長度的陣列）。 */
@@ -162,7 +167,8 @@ export function placeDungeonFurniture(data: Uint8Array, dungeon: Dungeon): void 
 }
 
 /** 地牢箱戰利品：只有「真的是該區塊地牢的兩個箱子之一」才回傳 27 格陣列，
- *  其餘一律 null。內容＝1 件稀有物＋3–5 件普通物，放在不重複的格子。
+ *  其餘一律 null。內容＝1 件稀有物＋3–5 件普通物（普通表含金錠 1–2，
+ *  見 `COMMON_LOOT`），放在不重複的格子。
  *  rng 呼叫順序固定（稀有 → 普通數量 → 每件普通物的種類／數量 → 依序抽格子），
  *  同 seed＋座標永遠同結果。 */
 export function dungeonChestLoot(

@@ -1035,7 +1035,8 @@ npm run lint       # eslint .
   生怪磚使用新 tile 52／53、`TILE_COUNT = 54`（地牢箱沿用箱子貼圖）；**種類決定性雜湊**（殭屍 35／骷髏 30／蜘蛛 25／
   苦力怕 10）與**啟動半徑 16 格、附近 6／全場 12／苦力怕 4、冷卻 8–20 秒、重試
   2 秒、每輪 4 個候選位置**；**戰利品由種子＋箱子座標決定**（27 格、4–6 疊＝一疊
-  稀有＋3–5 疊普通，第一次打開轉普通箱、不重骰；未開過只掉普通箱）；**生怪磚可用
+  稀有＋3–5 疊普通（**普通表 10 種，含金錠 1–2**），第一次打開轉普通箱、不重骰；
+  未開過只掉普通箱）；**生怪磚可用
   鎬拆下帶走**；**不新增配方**（維持 70 份）；新增進度 **`dungeon_delver`**
   （地牢探險家，累計 **23 項**）。
   **存檔格式不升版**（本機 payload 維持 v6／雲端維持 format 4、`cloudSave` 一字
@@ -1044,14 +1045,15 @@ npm run lint       # eslint .
   已知簡化（無生怪蛋／絲綢之觸／NBT／火焰粒子／音效、種類由座標決定、地牢固定
   幾何無礦車箱／蜘蛛網／苔石／礦坑、戰利品表簡化、生怪磚可拆偏離原版）見上方
    〈0.21.0（B18 地牢與生怪磚）新增的簡化〉。驗證（Task 8 實測）:
-   **typecheck／lint PASS**；`npm test` **117 檔／2378 項全綠**；`npm run test:perf`
-   PASS（3×3 群組重算光 **5.7 ms/chunk**、一次編輯 **30.3 ms**）；`npm run build` PASS
-   （`dist/` 958654 bytes、主 bundle **774.10 kB**／gzip **217.43 kB**）；**pinned 工具
-   pack＋validate PASS**（工具 1.2.0，ZIP 379825 bytes／SHA-256
-   `840b2dd1fc87742bd2dd77803f2111618e5543775121c3bf90af8bca372a5c83`）；**批末真實
+   **typecheck／lint PASS**；`npm test` **117 檔／2379 項全綠**；`npm run test:perf`
+   PASS（3×3 群組重算光 **5.9 ms/chunk**、一次編輯 **30.7 ms**）；`npm run build` PASS
+   （`dist/` 958686 bytes、主 bundle **774.13 kB**／gzip **217.44 kB**）；**pinned 工具
+   pack＋validate PASS**（工具 1.2.0，ZIP 379828 bytes／SHA-256
+   `35444c6b3b04ec249bae9fce5ecb07fac44e366a602a9faf8cd31b170c671b24`）；**批末真實
    瀏覽器 smoke PASS（26/26 項、0 console error／0 pageerror）** —— 種子 1337 的殭屍
-   地牢 `(-27,32,-89)`、兩個地牢箱 50 → 開箱轉 33、戰利品 5 疊不重骰、生怪磚 0.4 秒
-   生成殭屍（細節見 `docs/releases/v0.21.0.md` 的〈驗證〉）。平台頂層原生全螢幕＋
+   地牢 `(-27,32,-89)`、兩個地牢箱 50 → 開箱轉 33、戰利品 5 疊（String×1／Arrow×2／
+   String×1／Gunpowder×1／Diamond×1）不重骰、生怪磚 0.3 秒生成殭屍（細節見
+   `docs/releases/v0.21.0.md` 的〈驗證〉）。平台頂層原生全螢幕＋
    Keyboard Lock＋跨來源 iframe 組合**未驗證**。**未發布**（未獲 tag／Release／
    平台 API 授權）。
 - 需求文件：`docs/superpowers/specs/2026-09-23-wecraft-design.md`
