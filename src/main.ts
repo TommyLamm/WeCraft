@@ -44,6 +44,12 @@ import { WORLDGEN_VERSION, needsWorldgenNotice } from './world/worldgen';
 import { shouldArmNotice, shouldFlushNotice } from './world/worldgen-notice';
 // B18：地牢箱的決定性戰利品（只認真正的地牢箱座標，其餘回 null）。
 import { dungeonChestLoot } from './world/dungeon';
+// B18 Task 2／6：生怪磚的純邏輯（狀態／掃描由 main 提供世界資訊）。
+import {
+  createSpawnerState,
+  stepSpawner,
+  type SpawnerState,
+} from './world/spawners';
 import { blockFromItem, stackName, maxStack, sanitizeSlots, starterSlots, INVENTORY_SLOTS, type ItemId, type ItemStack } from './core/items';
 // B17 Task 9：附魔跟著 give 路徑走；Task 12：附魔台面板的選項擲骰與套用。
 import {
@@ -219,7 +225,7 @@ import {
   explosionKnockback,
 } from './world/explosion';
 // B9 Task 7：敵對生怪統一到 b9-spawn（四種生物共用權重表與光照閘門）。
-import { trySpawnHostile } from './world/b9-spawn';
+import { trySpawnHostile, type HostileKind } from './world/b9-spawn';
 // B9 Task 4／6：苦力怕與蜘蛛（純邏輯層；渲染在 render/b9-mobs.ts）。
 import {
   stepCreepers,
@@ -451,6 +457,10 @@ interface WecraftDebug {
    *  `modified()` 看不出引信進度，需要這份逐顆快照。**純唯讀**（只映射出
    *  一份新陣列，不修改任何遊戲狀態）。 */
   tntStates: () => Array<{ id: number; x: number; y: number; z: number; fuse: number }>;
+  /** **B18**：世界方塊 id（生怪磚驗收要讀某格是不是 `MONSTER_SPAWNER`）。 */
+  blockAt: (x: number, y: number, z: number) => number;
+  /** **B18**：生怪磚的唯讀快照（座標／種類／冷卻）——只映射出新陣列。 */
+  spawnerStates: () => Array<{ x: number; y: number; z: number; kind: HostileKind; cooldownSec: number }>;
   /** 地面掉落物的**逐筆**（物品 id／數量）快照。
    *
    *  **用途**：B9 批末驗收要分辨「爆炸掉的是方塊」與「爆炸的苦力怕自己掉火藥」
@@ -1629,6 +1639,16 @@ let bedSpawn: SpawnPoint | null = null;
 /** B10：睡眠已經過的秒數（進入 'sleeping' 時歸零；累積到 SLEEP_DURATION_SEC 醒來）。 */
 let sleepT = 0;
 let spawnAcc = 0; // seconds toward the next 5 s spawn tick
+/** B18 Task 6：生怪磚的暫態登錄表（key ＝ `blockEntityKey`）。**不進存檔**——
+ *  重開遊戲／讀檔由 `resetSessionEntities` 清空，之後由掃描依世界重建。 */
+const spawners = new Map<string, SpawnerState>();
+/** B18 Task 6：掃描節拍（每 1 秒補上新生怪磚、清掉消失的）。 */
+let spawnerScanAcc = 0;
+const SPAWNER_SCAN_INTERVAL_SEC = 1;
+/** B18 Task 6：掃描半徑（玩家所在格 ±16，含邊界）。 */
+const SPAWNER_SCAN_RADIUS = 16;
+/** B18 Task 6：登錄表保留半徑（三維距離 > 32 就刪——世界可能已改或走遠）。 */
+const SPAWNER_KEEP_RADIUS = 32;
 /**
  * 被動生物（雞／豬／羊／牛；B4 Task 6）。**與敵對生物分開存**：
  * - 步進規則不同（漫遊／panic／水中漂浮，不追玩家）；
@@ -2171,6 +2191,95 @@ function spawnTick(): void {
   if (spawn.spider) spiders = [...spiders, spawn.spider];
   // `mobs-changed` 由**呼叫端**在 `mobs.length` 真的變化時發（唯一消費者的語意
   // 是「殭屍＋骷髏的數量變了」）→ 這裡不再無條件 emit（先前會與呼叫端重複兩發）。
+}
+
+/** B18 Task 6：掃描玩家周遭（所在格 ±16、y 夾在 0..CHUNK_HEIGHT-1）把真的
+ *  `MONSTER_SPAWNER` 記進暫態登錄表；已經在表裡的不重建（保留冷卻）。走遠
+ *  （三維距離 > 32）或方塊不再是生怪磚的條目在這裡刪掉。
+ *
+ *  `blockEntityKey` 已是本專案的 `'x,y,z'` 標準鍵 → 生怪磚沿用同一格式。 */
+function scanSpawners(): void {
+  const px = Math.floor(player.position.x);
+  const py = Math.floor(player.position.y);
+  const pz = Math.floor(player.position.z);
+  const minY = Math.max(0, py - SPAWNER_SCAN_RADIUS);
+  const maxY = Math.min(CHUNK_HEIGHT - 1, py + SPAWNER_SCAN_RADIUS);
+  const seen = new Set<string>();
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = px - SPAWNER_SCAN_RADIUS; x <= px + SPAWNER_SCAN_RADIUS; x++) {
+      for (let z = pz - SPAWNER_SCAN_RADIUS; z <= pz + SPAWNER_SCAN_RADIUS; z++) {
+        if (world.getBlock(x, y, z) !== BLOCK.MONSTER_SPAWNER) continue;
+        const key = blockEntityKey(x, y, z);
+        seen.add(key);
+        if (!spawners.has(key)) {
+          spawners.set(key, createSpawnerState(settings.seed, x, y, z));
+        }
+      }
+    }
+  }
+
+  // 掃描範圍永遠在保留半徑內 → 沒被看到的只會是「方塊不見了」或「走太遠」。
+  for (const [key, state] of [...spawners.entries()]) {
+    if (seen.has(key)) continue;
+    const stillSpawner = world.getBlock(state.x, state.y, state.z) === BLOCK.MONSTER_SPAWNER;
+    const far =
+      Math.hypot(
+        state.x - player.position.x,
+        state.y - player.position.y,
+        state.z - player.position.z,
+      ) > SPAWNER_KEEP_RADIUS;
+    if (!stillSpawner || far) spawners.delete(key);
+  }
+}
+
+/** B18 Task 6：每幀推進生怪磚（掃描本身有 1 秒節流）。世界資訊全部注入到
+ *  `stepSpawner`；生成結果走與 `spawnTick` 相同的不可變陣列指派形狀。
+ *  真的生成過才在尾端發一次 `mobs-changed`（自然生怪的既有發送行為不變）。 */
+function spawnersTick(dt: number): void {
+  spawnerScanAcc += dt;
+  if (spawnerScanAcc >= SPAWNER_SCAN_INTERVAL_SEC) {
+    spawnerScanAcc = 0;
+    scanSpawners();
+  }
+
+  let spawned = false;
+  for (const [key, state] of [...spawners.entries()]) {
+    if (world.getBlock(state.x, state.y, state.z) !== BLOCK.MONSTER_SPAWNER) {
+      spawners.delete(key);
+      continue;
+    }
+
+    const nearby =
+      mobs.filter((m) => Math.hypot(m.pos.x - state.x, m.pos.y - state.y, m.pos.z - state.z) <= 8)
+        .length +
+      creepers.filter((c) =>
+        Math.hypot(c.pos.x - state.x, c.pos.y - state.y, c.pos.z - state.z) <= 8,
+      ).length +
+      spiders.filter((s) =>
+        Math.hypot(s.pos.x - state.x, s.pos.y - state.y, s.pos.z - state.z) <= 8,
+      ).length;
+
+    const step = stepSpawner(state, dt, {
+      playerPos: player.position,
+      counts: { mobs: mobs.length, creepers: creepers.length, spiders: spiders.length },
+      nearby,
+      lightAt: (x, y, z) => spawnLightAt(world, x, y, z, clock.t),
+      isSolidAt: (x, y, z) => world.isSolid(x, y, z),
+      isWaterAt: (x, y, z) => isWaterBlock(world.getBlock(x, y, z)),
+      rng: Math.random,
+    });
+    spawners.set(key, step.state);
+
+    const spawn = step.spawn;
+    if (!spawn) continue;
+    if (spawn.mob) mobs = [...mobs, spawn.mob];
+    if (spawn.creeper) creepers = [...creepers, spawn.creeper];
+    if (spawn.spider) spiders = [...spiders, spawn.spider];
+    spawned = true;
+  }
+
+  if (spawned) bus.emit('mobs-changed', { count: mobs.length });
 }
 
 /** Apply one mob event at the vitals/arrow layer: damage goes through the
@@ -3687,6 +3796,9 @@ function resetSessionEntities(): void {
   // B17：經驗球是暫態（與掉落物同一級）——吸收過的點數已在 `experience` 裡，
   // 地上沒吸走的球不跨場（原版同款：換世界球就沒了）。
   xpOrbs = [];
+  // B18：生怪磚登錄表與掃描節拍是暫態（場次邊界一律歸零，之後由掃描重建）。
+  spawners.clear();
+  spawnerScanAcc = 0;
 }
 
 /** New Game = a FRESH world (plan 14.3 "new → fresh state"): sessions within
@@ -4285,6 +4397,12 @@ window.__wecraft = {
   // B11：引信 TNT 逐顆狀態（點燃 → 4 秒後爆炸的驗收要看 fuse／清空時機）。
   tntStates: () =>
     primedTnts.map((t) => ({ id: t.id, x: t.pos.x, y: t.pos.y, z: t.pos.z, fuse: t.fuse })),
+  // B18: block id lookup for the spawner probes; read-only world passthrough.
+  blockAt: (x, y, z) => world.getBlock(x, y, z),
+  // B18: spawner snapshot (position / kind / cooldown). Read-only: a fresh
+  // array of plain objects — the live map is never handed out.
+  spawnerStates: () =>
+    [...spawners.values()].map((s) => ({ x: s.x, y: s.y, z: s.z, kind: s.kind, cooldownSec: s.cooldownSec })),
   // 玩家的生命／飢餓／飽食度（創造模式 → null）→ 供驗收探針讀「進食後的飽食度」。
   // **純唯讀**（只複製出一份新物件）。
   vitalsState: () =>
@@ -4908,6 +5026,10 @@ gs.renderer.setAnimationLoop(() => {
         spawnTick();
         if (mobs.length !== before) bus.emit('mobs-changed', { count: mobs.length });
       }
+
+      // B18 Task 6: monster spawners step every frame; `spawnersTick` keeps its
+      // own 1 s scan throttle and emits `mobs-changed` only when it spawned.
+      spawnersTick(dt);
 
       // 被動生物生成排程（B4 Task 7）：每 10 s 嘗試一次 → 離玩家 ≥ 24 +
       // 成群 2-4 + 上限 12（規則都在 `world/passive-mobs.ts` 這個純邏輯層，

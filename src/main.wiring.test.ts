@@ -2264,3 +2264,23 @@ describe('main.ts 接線（B18：地牢箱）', () => {
     expect(playingBranchBody()).toContain('id === BLOCK.DUNGEON_CHEST');
   });
 });
+
+describe('main.ts 接線（B18：生怪磚）', () => {
+  it('spawners are scanned and stepped from the playing loop', () => {
+    expect(countOf('spawnersTick(dt)')).toBe(1);
+    const scan = functionBody('scanSpawners');
+    expect(scan).toContain('BLOCK.MONSTER_SPAWNER');
+    expect(scan).toContain('createSpawnerState(');
+    const tick = functionBody('spawnersTick');
+    expect(tick).toContain('stepSpawner(');
+    expect(tick).toContain('spawnLightAt(');
+    expect(tick).toContain('mobs-changed');
+  });
+  it('a session reset clears the spawner registry', () => {
+    expect(functionBody('resetSessionEntities')).toContain('spawners.clear()');
+  });
+  it('the debug hook exposes read-only block/spawner state', () => {
+    expect(mainSource).toContain('blockAt: (x, y, z)');
+    expect(mainSource).toContain('spawnerStates: ()');
+  });
+});
