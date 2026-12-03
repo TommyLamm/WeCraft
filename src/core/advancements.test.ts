@@ -80,6 +80,8 @@ const TRIGGERS: ReadonlyArray<
   // B17 Task 12：附魔台使用／等級里程碑。
   ['enchanter', [[{ type: 'enchanted', mode: 'survival' }]]],
   ['experienced', [[{ type: 'level', level: 10, mode: 'survival' }]]],
+  // B18：第一次打開地牢戰利品箱。
+  ['dungeon_delver', [[{ type: 'dungeon-loot', mode: 'survival' }]]],
 ];
 
 describe('checkAdvancements', () => {
@@ -107,6 +109,7 @@ describe('checkAdvancements', () => {
       { type: 'ate', item: 'apple', mode: 'creative' },
       { type: 'enchanted', mode: 'creative' },
       { type: 'level', level: 10, mode: 'creative' },
+      { type: 'dungeon-loot', mode: 'creative' },
     ];
     for (const ev of creativeEvents) {
       const r = checkAdvancements(state, ev);
@@ -120,15 +123,15 @@ describe('checkAdvancements', () => {
 
   it('B13: farmer and baker are in the advancement table', () => {
     // **進度表總數不在這條釘** —— 每批加一項就會讓舊的數字過時；總數由最新
-    // 一批的測試（B17 Task 12 那條「22 entries」）把關，這裡只守 B13 自己的兩項。
+    // 一批的測試（B18 那條「23 entries」）把關，這裡只守 B13 自己的兩項。
     expect(ADVANCEMENTS.find((a) => a.id === 'farmer')?.icon).toBe('wheat');
     expect(ADVANCEMENTS.find((a) => a.id === 'baker')?.icon).toBe('bread');
   });
 
   // ---- B14：釣魚翁 ----
 
-  it('B14: the advancement table has 22 entries with angler', () => {
-    expect(ADVANCEMENTS).toHaveLength(22);
+  it('B14: the advancement table has 23 entries with angler', () => {
+    expect(ADVANCEMENTS).toHaveLength(23);
     const angler = ADVANCEMENTS.find((a) => a.id === 'angler');
     expect(angler?.icon).toBe('raw_cod');
     expect(angler?.title).toBe('釣魚翁');
@@ -137,7 +140,8 @@ describe('checkAdvancements', () => {
   // ---- B17 Task 12：附魔師／經驗老到 ----
 
   it('B17: enchanter and experienced are appended to the table', () => {
-    expect(ADVANCEMENTS.slice(-2).map((a) => a.id)).toEqual(['enchanter', 'experienced']);
+    // B18 的 dungeon_delver 接在 experienced 之後 → B17 的兩項現在是倒數第 3、2 項。
+    expect(ADVANCEMENTS.slice(-3, -1).map((a) => a.id)).toEqual(['enchanter', 'experienced']);
     const enchanter = ADVANCEMENTS.find((a) => a.id === 'enchanter');
     expect(enchanter?.title).toBe('附魔師');
     expect(enchanter?.description).toBe('在附魔台附魔一件物品');
@@ -285,6 +289,37 @@ describe('checkAdvancements', () => {
     expect(obtain.state).not.toBe(night.state);
     expect(obtain.state.done).toEqual({ coal_miner: true });
     expect(night.state.done.coal_miner).toBeUndefined();
+  });
+
+  // ---- B18：地牢探險家 ----
+
+  it('B18: dungeon_delver is the 23rd and final advancement', () => {
+    expect(ADVANCEMENTS).toHaveLength(23);
+    const delver = ADVANCEMENTS.at(-1);
+    expect(delver?.id).toBe('dungeon_delver');
+    expect(delver?.title).toBe('地牢探險家');
+    expect(delver?.description).toBe('打開地牢的戰利品箱');
+    expect(delver?.icon).toBe('monster_spawner');
+  });
+
+  it('B18: opening a dungeon chest unlocks only in survival, once', () => {
+    const creative = checkAdvancements(emptyAdvancements(), {
+      type: 'dungeon-loot',
+      mode: 'creative',
+    });
+    expect(creative.unlocked).toEqual([]);
+    expect(creative.state.done.dungeon_delver).toBeUndefined();
+
+    const first = checkAdvancements(emptyAdvancements(), {
+      type: 'dungeon-loot',
+      mode: 'survival',
+    });
+    expect(first.unlocked).toEqual(['dungeon_delver']);
+    expect(first.state.done.dungeon_delver).toBe(true);
+
+    const again = checkAdvancements(first.state, { type: 'dungeon-loot', mode: 'survival' });
+    expect(again.unlocked).toEqual([]);
+    expect(again.state).toBe(first.state); // already done — same state, no toast spam
   });
 });
 

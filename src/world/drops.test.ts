@@ -544,6 +544,12 @@ describe('dropItemFor (block → drop mapping, vanilla parity)', () => {
   it('a broken chest drops itself', () => {
     expect(dropItemFor(BLOCK.CHEST)).toBe('chest');
   });
+
+  // B18：地牢箱挖掉掉普通箱子（未開箱就挖＝沒有戰利品）；生怪磚掉自身。
+  it('B18: a dungeon chest drops a normal chest and the spawner drops itself', () => {
+    expect(dropItemFor(BLOCK.DUNGEON_CHEST)).toBe('chest');
+    expect(dropItemFor(BLOCK.MONSTER_SPAWNER)).toBe('monster_spawner');
+  });
 });
 
 // ---- B4 Task 4：機率掉落（樹葉 0.5% 蘋果） ------------------------------

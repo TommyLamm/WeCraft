@@ -2248,3 +2248,19 @@ describe('main.ts 接線（B17 Task 12：附魔台面板）', () => {
     expect(mainSource).toContain('return enchant ? { ...enchant } : null;');
   });
 });
+
+// ---- B18：地牢箱開箱／掉落／進度接線 ----------------------------------------
+describe('main.ts 接線（B18：地牢箱）', () => {
+  it('the dungeon chest is opened through the shared chest panel and converted to a normal chest', () => {
+    const body = functionBody('openChestAt');
+    expect(body).toContain('dungeonChestLoot(');
+    expect(body).toContain('world.setBlock(x, y, z, BLOCK.CHEST)');
+    expect(body).toContain('blockEntities.set(key, chest)');
+    expect(body).toContain("applyAdvancement({ type: 'dungeon-loot'");
+  });
+  it('right-click and break/explosion paths include DUNGEON_CHEST', () => {
+    expect(blockAfter('if (wantPlace) {')).toContain('hitBlock === BLOCK.DUNGEON_CHEST');
+    expect(functionBody('runExplosion')).toContain('BLOCK.DUNGEON_CHEST');
+    expect(playingBranchBody()).toContain('id === BLOCK.DUNGEON_CHEST');
+  });
+});

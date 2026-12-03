@@ -103,6 +103,8 @@ export function dropItemFor(blockId: number): ItemId | null {
   if (blockId === BLOCK.DIAMOND_ORE) return 'diamond';
   if (blockId === BLOCK.STONE) return 'cobblestone';
   if (blockId === BLOCK.GRASS) return 'dirt';
+  // B18：地牢箱挖掉掉普通箱子（未開箱就挖＝沒有戰利品）。
+  if (blockId === BLOCK.DUNGEON_CHEST) return 'chest';
   if (
     blockId === BLOCK.LEAVES ||
     blockId === BLOCK.GLASS ||

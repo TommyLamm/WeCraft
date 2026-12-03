@@ -42,6 +42,8 @@ import { stepFurnace, SMELT_RECIPES, FUEL_VALUES, type FurnaceState } from './wo
 // B3 Task 7／8：世界生成版本戳記 + 「這份存檔需不需要跳提示」的判斷。
 import { WORLDGEN_VERSION, needsWorldgenNotice } from './world/worldgen';
 import { shouldArmNotice, shouldFlushNotice } from './world/worldgen-notice';
+// B18：地牢箱的決定性戰利品（只認真正的地牢箱座標，其餘回 null）。
+import { dungeonChestLoot } from './world/dungeon';
 import { blockFromItem, stackName, maxStack, sanitizeSlots, starterSlots, INVENTORY_SLOTS, type ItemId, type ItemStack } from './core/items';
 // B17 Task 9：附魔跟著 give 路徑走；Task 12：附魔台面板的選項擲骰與套用。
 import {
@@ -315,6 +317,7 @@ import { createGameAudio, footstepInterval, materialGroup } from './audio';
 // here are thin (composition-root convention).
 import { collectSavePayload, loadGame, saveGame, type SavePayload } from './world/save';
 import {
+  CHEST_SLOTS,
   blockEntityKey,
   emptyChestEntity,
   emptyFurnaceEntity,
@@ -1024,15 +1027,27 @@ function clickFurnaceSlot(which: 'input' | 'fuel'): void {
   furnaceUi.open(next);
 }
 
-/** B8 Task 7: right-click on a placed chest → 27-slot container panel. */
+/** B8 Task 7: right-click on a placed chest → 27-slot container panel.
+ *  B18: a dungeon chest rolls its deterministic loot ONCE, converts the block to
+ *  a normal chest (the conversion is the one-time marker — reopening never
+ *  rerolls), then opens the same panel. */
 function openChestAt(x: number, y: number, z: number): void {
   const key = blockEntityKey(x, y, z);
+  // 地牢箱沒有塊實體：先看方塊本身，才能決定要不要現骰戰利品。
+  const dungeonChest = world.getBlock(x, y, z) === BLOCK.DUNGEON_CHEST;
   const existing = blockEntities.get(key);
   // kind 一致性（review fix #1）：同座標若是另一 kind 的孤兒實體（雲端還原造成），
   // 直接覆蓋成空箱子——與 `openFurnaceAt` 同款。否則 `state` 進了 'container'
   // 但 'container' 分支開不出面板（kind 不符）→ 畫面凍結、鎖已釋放、又沒有面板
   // 的 Esc handler → 軟鎖死，只能重載頁面。
-  if (!existing || existing.kind !== 'chest') {
+  if (dungeonChest) {
+    const chest = emptyChestEntity(x, y, z);
+    chest.slots = dungeonChestLoot(settings.seed, x, y, z)
+      ?? new Array<ItemStack | null>(CHEST_SLOTS).fill(null);
+    blockEntities.set(key, chest);
+    world.setBlock(x, y, z, BLOCK.CHEST);
+    applyAdvancement({ type: 'dungeon-loot', mode: currentMode });
+  } else if (!existing || existing.kind !== 'chest') {
     blockEntities.set(key, emptyChestEntity(x, y, z));
   }
   openChestKey = key;
@@ -2427,7 +2442,11 @@ function runExplosion(
     // **B8 的塊實體**：炸掉箱子／熔爐時比照挖除路徑——內容物逐格溢出（生存）、
     // 塊實體刪除。少了這一步：內容物無聲消失，而且存檔會留下一個孤兒實體——
     // 玩家之後在**同一格**放新箱子時 `openChestAt` 會把舊內容接回去（幽靈物品）。
-    if (b.blockId === BLOCK.CHEST || b.blockId === BLOCK.FURNACE) {
+    if (
+      b.blockId === BLOCK.CHEST ||
+      b.blockId === BLOCK.DUNGEON_CHEST ||
+      b.blockId === BLOCK.FURNACE
+    ) {
       const key = blockEntityKey(b.x, b.y, b.z);
       const entity = blockEntities.get(key) ?? null;
       const before = drops.length;
@@ -5234,7 +5253,8 @@ gs.renderer.setAnimationLoop(() => {
           }
           // B8 Task 7: a mined chest drops itself (既有 spawnBlockDrop) AND
           // spills every non-empty slot (survival only). 塊實體一併刪除。
-          if (id === BLOCK.CHEST) {
+          // B18：地牢箱同款（未開箱＝沒有塊實體，spill 自然無事）。
+          if (id === BLOCK.CHEST || id === BLOCK.DUNGEON_CHEST) {
             const key = blockEntityKey(hit.x, hit.y, hit.z);
             const entity = blockEntities.get(key) ?? null;
             const before = drops.length;
@@ -5337,9 +5357,9 @@ gs.renderer.setAnimationLoop(() => {
           // Task 6: interacting with a furnace ALWAYS opens its panel (both
           // modes) — never place a block onto the furnace itself.
           openFurnaceAt(hit.x, hit.y, hit.z);
-        } else if (hit && hitBlock === BLOCK.CHEST) {
+        } else if (hit && (hitBlock === BLOCK.CHEST || hitBlock === BLOCK.DUNGEON_CHEST)) {
           // B8 Task 7: 右鍵箱子 → 開啟容器（手上拿著方塊也先開容器，與熔爐／
-          // 工作台一致，也是原版行為）。
+          // 工作台一致，也是原版行為）。B18：地牢箱走同一個面板。
           openChestAt(hit.x, hit.y, hit.z);
         } else if (hit && hitBlock === BLOCK.BED) {
           // B10：右鍵床 → 使用（距離／時間窗／怪物的判定都在 world/bed.ts；
