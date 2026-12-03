@@ -1043,10 +1043,17 @@ npm run lint       # eslint .
   清洗；`WORLDGEN_VERSION = 3` → 舊存檔第一次載入會跳「地形已改變」提示）。
   已知簡化（無生怪蛋／絲綢之觸／NBT／火焰粒子／音效、種類由座標決定、地牢固定
   幾何無礦車箱／蜘蛛網／苔石／礦坑、戰利品表簡化、生怪磚可拆偏離原版）見上方
-  〈0.21.0（B18 地牢與生怪磚）新增的簡化〉。驗證：**typecheck／test／lint／build／
-  perf／pinned 工具 pack＋validate／批末真實瀏覽器 smoke 待 Task 8 回填**
-  （見 `docs/releases/v0.21.0.md` 的〈驗證〉）。**未發布**（未獲 tag／Release／
-  平台 API 授權）。
+   〈0.21.0（B18 地牢與生怪磚）新增的簡化〉。驗證（Task 8 實測）:
+   **typecheck／lint PASS**；`npm test` **117 檔／2378 項全綠**；`npm run test:perf`
+   PASS（3×3 群組重算光 **5.7 ms/chunk**、一次編輯 **30.3 ms**）；`npm run build` PASS
+   （`dist/` 958654 bytes、主 bundle **774.10 kB**／gzip **217.43 kB**）；**pinned 工具
+   pack＋validate PASS**（工具 1.2.0，ZIP 379825 bytes／SHA-256
+   `840b2dd1fc87742bd2dd77803f2111618e5543775121c3bf90af8bca372a5c83`）；**批末真實
+   瀏覽器 smoke PASS（26/26 項、0 console error／0 pageerror）** —— 種子 1337 的殭屍
+   地牢 `(-27,32,-89)`、兩個地牢箱 50 → 開箱轉 33、戰利品 5 疊不重骰、生怪磚 0.4 秒
+   生成殭屍（細節見 `docs/releases/v0.21.0.md` 的〈驗證〉）。平台頂層原生全螢幕＋
+   Keyboard Lock＋跨來源 iframe 組合**未驗證**。**未發布**（未獲 tag／Release／
+   平台 API 授權）。
 - 需求文件：`docs/superpowers/specs/2026-09-23-wecraft-design.md`
 - Phase 2 執行計畫（17 任務 + 走查證據）：`docs/superpowers/plans/2026-09-24-wecraft-phase2.md`
 - Phase 4 執行計畫（10 任務）：`docs/superpowers/plans/2026-10-11-wecraft-phase4.md`
