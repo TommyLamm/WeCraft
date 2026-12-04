@@ -2253,6 +2253,7 @@ describe('main.ts 接線（B17 Task 12：附魔台面板）', () => {
 describe('main.ts 接線（B18：地牢箱）', () => {
   it('the dungeon chest is opened through the shared chest panel and converted to a normal chest', () => {
     const body = functionBody('openChestAt');
+    expect(body).toContain('dungeonChestForOpen(existing, x, y, z');
     expect(body).toContain('dungeonChestLoot(');
     expect(body).toContain('world.setBlock(x, y, z, BLOCK.CHEST)');
     expect(body).toContain('blockEntities.set(key, chest)');

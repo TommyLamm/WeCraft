@@ -1042,22 +1042,25 @@ npm run lint       # eslint .
   **存檔格式不升版**（本機 payload 維持 v6／雲端維持 format 4、`cloudSave` 一字
   未動；新 block id 50／51 append-only → 回退到 0.20.0 顯示為空氣、新物品 id 會被
   清洗；`WORLDGEN_VERSION = 3` → 舊存檔第一次載入會跳「地形已改變」提示）。
+  雲端不帶 voxel overlay 的既有限制下，已開地牢箱可能重生為 id 50；本版會沿用同座標
+  chest entity，避免玩家重複領取戰利品，並以兩個行為回歸測試及 main 接線釘子驗證。
   已知簡化（無生怪蛋／絲綢之觸／NBT／火焰粒子／音效、種類由座標決定、地牢固定
   幾何無礦車箱／蜘蛛網／苔石／礦坑、戰利品表簡化、生怪磚可拆偏離原版）見上方
    〈0.21.0（B18 地牢與生怪磚）新增的簡化〉。驗證（2026-12-03–04 新會話從
-   `7b503e9` 重跑）：`npm ci`／**typecheck／lint PASS**；`npm test`
-   **117 檔／2379 項全綠**；`npm run test:perf` PASS（3×3 群組重算光
-   **5.3 ms/chunk**、一次編輯 **28.2 ms**）；`npm run build` PASS（`dist/`
-   958686 bytes、主 bundle **774.13 kB**／gzip **217.44 kB**）；**pinned 工具
-   pack＋validate PASS**（工具 1.2.0，ZIP 379828 bytes／SHA-256
-   `35444c6b3b04ec249bae9fce5ecb07fac44e366a602a9faf8cd31b170c671b24`）；**真實
+   `7b503e9` 開始並在審查修正後重跑）：`npm ci`／**typecheck／lint PASS**；`npm test`
+   **117 檔／2381 項全綠**；`npm run test:perf` PASS（3×3 群組重算光
+   **5.3 ms/chunk**、一次編輯 **31.5 ms**）；`npm run build` PASS（`dist/`
+   958775 bytes、主 bundle **774.22 kB**／gzip **217.47 kB**）；**pinned 工具
+   pack＋validate PASS**（工具 1.2.0，ZIP 379860 bytes／SHA-256
+   `d13a6cbca4f7101ccf32bd65c462731e9dae9a9435fbfd45c6291a32fcb26191`）；**真實
    Chromium smoke PASS（28/28 項、0 console error／0 pageerror）**——在版本子目錄＋
    跨來源 sandbox iframe 內，種子 1337 的殭屍地牢 `(-27,32,-89)`、兩箱 50 → 33、
-   第一箱 5 疊且重開內容完全相同，第二箱實測普通池 **Gold Ingot**，生怪磚 **10.01 秒**
-   生成殭屍、首次觀察冷卻 **9.37 秒**，玩家存活（細節見
-   `docs/releases/v0.21.0.md` 的〈驗證〉）。平台頂層原生全螢幕＋Keyboard Lock＋
-   保留鍵路由、真實 GPU 及平台上架後公開遊玩**未驗證**。**本地驗證時未發布**；
-   本次已獲最終檢查全過後推送一次 tag／建立 GitHub Release 的授權，平台上架不在範圍。
+   第一箱 5 疊且重開內容完全相同，第二箱實測普通池 **Gold Ingot**，生怪磚 **9.90 秒**
+   生成殭屍、首次觀察冷卻 **14.91 秒**，玩家存活。時間與隨機冷卻是單輪實跑值，
+   最終 commit 仍另跑同門檻（細節見 `docs/releases/v0.21.0.md` 的〈驗證〉）。
+   正式帳號雲端進場 E2E、平台頂層原生全螢幕＋Keyboard Lock＋保留鍵路由、真實 GPU 及
+   平台上架後公開遊玩**未驗證**。**本地驗證時未發布**；本次已獲最終檢查全過後
+   推送一次 tag／建立 GitHub Release 的授權，平台上架不在範圍。
 - 需求文件：`docs/superpowers/specs/2026-09-23-wecraft-design.md`
 - Phase 2 執行計畫（17 任務 + 走查證據）：`docs/superpowers/plans/2026-09-24-wecraft-phase2.md`
 - Phase 4 執行計畫（10 任務）：`docs/superpowers/plans/2026-10-11-wecraft-phase4.md`

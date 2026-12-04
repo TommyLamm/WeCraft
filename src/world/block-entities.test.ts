@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MAX_BLOCK_ENTITIES,
   blockEntityKey,
+  dungeonChestForOpen,
   emptyChestEntity,
   normalizeBlockEntity,
   normalizeBlockEntities,
@@ -10,6 +11,7 @@ import {
   entityToFurnaceState,
   sameFurnaceState,
   spillBlockEntity,
+  type BlockEntity,
 } from './block-entities';
 import { SMELT_TIME_SEC, type FurnaceState } from './furnace';
 
@@ -24,6 +26,37 @@ describe('block entities', () => {
     expect(e.output).toBeNull();
     expect(e.progressSec).toBe(0);
     expect(e.fuelUnits).toBe(0);
+  });
+
+  it('B18: a cloud-restored dungeon chest reuses its contents without rolling again', () => {
+    const existing = emptyChestEntity(-29, 32, -91);
+    existing.slots![11] = { item: 'gold_ingot', count: 1 };
+    let rolls = 0;
+    const rollLoot = (): BlockEntity['slots'] => {
+      rolls++;
+      const slots = emptyChestEntity(-29, 32, -91).slots;
+      slots![25] = { item: 'diamond', count: 1 };
+      return slots;
+    };
+    const actual = dungeonChestForOpen(existing, -29, 32, -91, rollLoot);
+    expect(actual).toBe(existing);
+    expect(actual.slots![11]).toEqual({ item: 'gold_ingot', count: 1 });
+    expect(actual.slots![25]).toBeNull();
+    expect(rolls).toBe(0);
+  });
+
+  it('B18: a first dungeon chest opening rolls its contents once', () => {
+    const loot = emptyChestEntity(-29, 32, -91).slots;
+    loot![25] = { item: 'diamond', count: 1 };
+    let rolls = 0;
+    const actual = dungeonChestForOpen(undefined, -29, 32, -91, () => {
+      rolls++;
+      return loot;
+    });
+    expect(actual.kind).toBe('chest');
+    expect(actual.slots).toBe(loot);
+    expect(actual.slots![25]).toEqual({ item: 'diamond', count: 1 });
+    expect(rolls).toBe(1);
   });
 
   it('blockEntityKey matches the world modified-key format', () => {

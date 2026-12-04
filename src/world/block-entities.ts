@@ -59,6 +59,22 @@ export function emptyChestEntity(x: number, y: number, z: number): BlockEntity {
   };
 }
 
+/** B18: an existing chest entity is the persisted proof that a dungeon chest
+ * was already opened. Reuse it (notably after a cloud restore without voxel
+ * edits); only a genuinely first opening may roll loot. */
+export function dungeonChestForOpen(
+  existing: BlockEntity | undefined,
+  x: number,
+  y: number,
+  z: number,
+  rollLoot: () => Array<ItemStack | null> | null,
+): BlockEntity {
+  if (existing?.kind === 'chest') return existing;
+  const chest = emptyChestEntity(x, y, z);
+  chest.slots = rollLoot() ?? chest.slots;
+  return chest;
+}
+
 export function emptyFurnaceEntity(x: number, y: number, z: number): BlockEntity {
   return {
     kind: 'furnace',

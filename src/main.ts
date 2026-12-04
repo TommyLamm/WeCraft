@@ -323,8 +323,8 @@ import { createGameAudio, footstepInterval, materialGroup } from './audio';
 // here are thin (composition-root convention).
 import { collectSavePayload, loadGame, saveGame, type SavePayload } from './world/save';
 import {
-  CHEST_SLOTS,
   blockEntityKey,
+  dungeonChestForOpen,
   emptyChestEntity,
   emptyFurnaceEntity,
   entityToFurnaceState,
@@ -1051,9 +1051,10 @@ function openChestAt(x: number, y: number, z: number): void {
   // 但 'container' 分支開不出面板（kind 不符）→ 畫面凍結、鎖已釋放、又沒有面板
   // 的 Esc handler → 軟鎖死，只能重載頁面。
   if (dungeonChest) {
-    const chest = emptyChestEntity(x, y, z);
-    chest.slots = dungeonChestLoot(settings.seed, x, y, z)
-      ?? new Array<ItemStack | null>(CHEST_SLOTS).fill(null);
+    // 雲端不帶 voxel overlay：已開的地牢箱可能重生為 id 50，但同座標的
+    // chest entity 就是「已開過」的證據，必須沿用內容而非再發一份戰利品。
+    const chest = dungeonChestForOpen(existing, x, y, z,
+      () => dungeonChestLoot(settings.seed, x, y, z));
     blockEntities.set(key, chest);
     world.setBlock(x, y, z, BLOCK.CHEST);
     applyAdvancement({ type: 'dungeon-loot', mode: currentMode });
