@@ -1049,15 +1049,15 @@ npm run lint       # eslint .
    〈0.21.0（B18 地牢與生怪磚）新增的簡化〉。驗證（2026-12-03–04 新會話從
    `7b503e9` 開始並在審查修正後重跑）：`npm ci`／**typecheck／lint PASS**；`npm test`
    **117 檔／2381 項全綠**；`npm run test:perf` PASS（3×3 群組重算光
-   **5.3 ms/chunk**、一次編輯 **31.5 ms**）；`npm run build` PASS（`dist/`
+   **5.3–5.4 ms/chunk**、一次編輯 **28.6–31.5 ms**）；`npm run build` PASS（`dist/`
    958775 bytes、主 bundle **774.22 kB**／gzip **217.47 kB**）；**pinned 工具
    pack＋validate PASS**（工具 1.2.0，ZIP 379860 bytes／SHA-256
    `d13a6cbca4f7101ccf32bd65c462731e9dae9a9435fbfd45c6291a32fcb26191`）；**真實
    Chromium smoke PASS（28/28 項、0 console error／0 pageerror）**——在版本子目錄＋
    跨來源 sandbox iframe 內，種子 1337 的殭屍地牢 `(-27,32,-89)`、兩箱 50 → 33、
-   第一箱 5 疊且重開內容完全相同，第二箱實測普通池 **Gold Ingot**，生怪磚 **9.90 秒**
-   生成殭屍、首次觀察冷卻 **14.91 秒**，玩家存活。時間與隨機冷卻是單輪實跑值，
-   最終 commit 仍另跑同門檻（細節見 `docs/releases/v0.21.0.md` 的〈驗證〉）。
+   第一箱 5 疊且重開內容完全相同，第二箱實測普通池 **Gold Ingot**，生怪磚多輪
+   **5.91–9.90 秒**生成殭屍、首次觀察冷卻 **9.37–16.84 秒**，玩家存活。時間與
+   隨機冷卻是本會話實跑範圍，不是固定值（細節見 `docs/releases/v0.21.0.md`）。
    正式帳號雲端進場 E2E、平台頂層原生全螢幕＋Keyboard Lock＋保留鍵路由、真實 GPU 及
    平台上架後公開遊玩**未驗證**。**本地驗證時未發布**；本次已獲最終檢查全過後
    推送一次 tag／建立 GitHub Release 的授權，平台上架不在範圍。
